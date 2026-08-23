@@ -20,7 +20,7 @@ type Rule struct {
 //
 // miscited 边不参与传播（引擎构建图时已排除）。
 var Rules = []Rule{
-	{Relation: model.RDirectSupport, Level: model.LNotice},
+	{Relation: model.RDirectSupport, Level: model.LPendingReview},
 	{Relation: model.RMethodDependency, Level: model.LConfirmReproduction},
 	{Relation: model.RBackground, Level: model.LNotice},
 }

@@ -81,7 +81,7 @@ func (e *Engine) Run(runID int64, rootIDs []int64) (*RunResult, error) {
 				continue // 环：该边已被访问，截断
 			}
 			visitedEdges++
-			level := model.LNotice
+			level := LevelFor(edge.Relation)
 			if level == "" {
 				continue
 			}
