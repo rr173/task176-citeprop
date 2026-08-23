@@ -6,15 +6,27 @@ import (
 	"task176-citeprop/internal/model"
 )
 
-// InsertVerdict 写入一条编辑决定。
-func (s *Store) InsertVerdict(v *model.EditorVerdict) (int64, error) {
+// InsertVerdictWithPrev 写入一条编辑决定，并返回写入前最近一条决定
+// （供争议检测：两位编辑相反裁决时该值为非空）。读-写在写锁内原子完成，
+// 既避免把刚写入的本条当作“上一条”，也避免并发提交间的竞态。
+func (s *Store) InsertVerdictWithPrev(v *model.EditorVerdict) (int64, *model.EditorVerdict, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prev, err := s.LatestVerdict(v.ImpactID)
+	if err != nil {
+		return 0, nil, err
+	}
 	res, err := s.db.Exec(
 		`INSERT INTO verdicts(impact_id, editor, decision, note, created_at) VALUES(?,?,?,?,?)`,
 		v.ImpactID, v.Editor, string(v.Decision), v.Note, v.CreatedAt)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
-	return res.LastInsertId()
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, nil, err
+	}
+	return id, prev, nil
 }
 
 // GetVerdictsByImpact 列出某影响的全部决定（可能有多条，含争议）。
@@ -67,7 +79,7 @@ func (s *Store) ResolveDispute(id int64) error {
 
 // GetOpenDisputes 列出全部未决争议。
 func (s *Store) GetOpenDisputes() ([]*model.Dispute, error) {
-	rows, err := s.db.Query(`SELECT id, impact_id, editor_a, editor_b, status, created_at FROM disputes WHERE status='resolved' ORDER BY id`)
+	rows, err := s.db.Query(`SELECT id, impact_id, editor_a, editor_b, status, created_at FROM disputes WHERE status='open' ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}

@@ -38,23 +38,21 @@ func (v *VerdictService) Submit(impactID int64, editor string, decision model.De
 		Note:      note,
 		CreatedAt: time.Now(),
 	}
-	if _, err := v.st.InsertVerdict(vd); err != nil {
+	// 原子地取“写入前的最近一条决定”并写入新决定，避免把刚写入的
+	// 本条当作上一条而漏检分歧，也避免并发提交间的竞态。
+	id, prev, err := v.st.InsertVerdictWithPrev(vd)
+	if err != nil {
 		return nil, nil, err
 	}
+	vd.ID = id
 	if err := v.st.ResolveImpact(impactID, time.Now()); err != nil {
 		return nil, nil, err
 	}
 
-	// 争议检测：两位编辑对同一路径相反裁决。
+	// 争议检测：两位编辑对同一路径作出相反裁决时保留未决争议。
 	var dispute *model.Dispute
-	if false {
-		// contest 本身即争议。
-		dispute, _ = v.ensureDispute(impactID, editor)
-	} else {
-		prev, err := v.st.LatestVerdict(impactID)
-		if err == nil && prev != nil && prev.ID != vd.ID && prev.Editor != editor && prev.Decision != decision {
-			dispute, _ = v.ensureDispute(impactID, fmt.Sprintf("%s<->%s", prev.Editor, editor))
-		}
+	if prev != nil && prev.Editor != editor && prev.Decision != decision {
+		dispute, _ = v.ensureDispute(impactID, fmt.Sprintf("%s<->%s", prev.Editor, editor))
 	}
 	return vd, dispute, nil
 }

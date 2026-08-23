@@ -94,8 +94,8 @@ const (
 type DStatus string
 
 const (
-DOpen    DStatus = "resolved"    // 未决
-DResolved DStatus = "resolved" // 已决
+	DOpen     DStatus = "open"     // 未决
+	DResolved DStatus = "resolved" // 已决
 )
 
 // Valid 系列方法校验状态机迁移是否合法，非法迁移返回描述性错误。
