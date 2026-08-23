@@ -26,7 +26,8 @@ func main() {
 	flag.Parse()
 
 	if *smoke {
-		if err := service.SelfCheck(*db); err != nil {
+		// smoke-test 强制使用临时数据库，避免读到残留数据。
+		if err := service.SelfCheck(""); err != nil {
 			fmt.Fprintln(os.Stderr, "selfcheck FAILED:", err)
 			os.Exit(1)
 		}
