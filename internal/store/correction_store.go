@@ -116,9 +116,11 @@ func (s *Store) UpdateRunProgress(id int64, status model.RStatus, cursorEdgeID i
 }
 
 // GetIncompleteRuns 返回所有尚未完成的传播运行（用于重启恢复）。
+// “未完成”指状态不是 completed：包括 queued / computing / aborted，
+// 重启后 ResumeIncomplete 必须能取到这些运行并续跑。
 func (s *Store) GetIncompleteRuns() ([]*model.PropagationRun, error) {
 	rows, err := s.db.Query(`SELECT id, correction_id, status, cursor_edge_id, visited_edges, created_at, completed_at
-		FROM propagation_runs WHERE status IN ('completed') ORDER BY id`)
+		FROM propagation_runs WHERE status != 'completed' ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}

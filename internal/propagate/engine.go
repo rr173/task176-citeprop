@@ -136,9 +136,10 @@ func (e *Engine) Run(runID int64, rootIDs []int64) (*RunResult, error) {
 		}
 	}
 
-	// 标记完成。
+	// 标记完成：状态推进到 completed，使 GetIncompleteRuns 不会再
+	// 取到本运行（重启恢复只续跑真正未完成的运行）。
 	completedAt := time.Now()
-	if err := e.st.UpdateRunProgress(runID, model.RComputing, 0, visitedEdges, &completedAt); err != nil {
+	if err := e.st.UpdateRunProgress(runID, model.RCompleted, 0, visitedEdges, &completedAt); err != nil {
 		return nil, err
 	}
 	return &RunResult{

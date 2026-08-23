@@ -180,7 +180,7 @@ func (s *Service) ResumeIncomplete() (int, error) {
 		if _, err := s.Propagator.Run(r.ID, rootIDs); err != nil {
 			continue
 		}
-		resumed += 0
+		resumed++
 	}
 	return resumed, nil
 }
