@@ -19,6 +19,10 @@ type Graph struct {
 }
 
 // Load 从存储层加载全部未误连引用边与断言标签。
+//
+// 构建时排除两类无效边：误连边（Miscited）以及触及已撤回断言的边
+// （源或目标断言所属版本已撤回）。已撤回断言不参与传播：既不作为入边
+// 目标转发影响，也不作为受影响源被产生。
 func Load(st *store.Store) (*Graph, error) {
 	g := &Graph{
 		incoming: map[int64][]*model.CitationEdge{},
@@ -28,8 +32,51 @@ func Load(st *store.Store) (*Graph, error) {
 	if err != nil {
 		return nil, err
 	}
+	// 缓存断言与版本状态，避免对同一断言/版本重复查询。
+	assertionCache := map[int64]*model.Assertion{}
+	versionStatusCache := map[int64]model.VStatus{}
+	assertionWithdrawn := func(id int64) (bool, error) {
+		a, ok := assertionCache[id]
+		if !ok {
+			a, err = st.GetAssertion(id)
+			if err != nil {
+				return false, err
+			}
+			assertionCache[id] = a
+		}
+		if a == nil {
+			return false, nil
+		}
+		status, ok := versionStatusCache[a.VersionID]
+		if !ok {
+			v, err := st.GetVersion(a.VersionID)
+			if err != nil {
+				return false, err
+			}
+			if v == nil {
+				return false, nil
+			}
+			status = v.Status
+			versionStatusCache[a.VersionID] = status
+		}
+		return status == model.VWithdrawn, nil
+	}
 	for _, e := range edges {
 		if e.Miscited {
+			continue
+		}
+		srcWithdrawn, err := assertionWithdrawn(e.SourceAssertion)
+		if err != nil {
+			return nil, err
+		}
+		if srcWithdrawn {
+			continue
+		}
+		tgtWithdrawn, err := assertionWithdrawn(e.TargetAssertion)
+		if err != nil {
+			return nil, err
+		}
+		if tgtWithdrawn {
 			continue
 		}
 		g.incoming[e.TargetAssertion] = append(g.incoming[e.TargetAssertion], e)

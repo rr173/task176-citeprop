@@ -111,7 +111,7 @@ func (s VStatus) CanWithdraw() bool { return s == VRegistered || s == VCorrected
 
 // CanBeCited 判断版本是否可作为引用目标：
 // 已登记或已更正（更正后内容仍可被引用），已撤回则禁止。
-func (s VStatus) CanBeCited() bool { return s == VRegistered || s == VCorrected || s == VWithdrawn }
+func (s VStatus) CanBeCited() bool { return s == VRegistered || s == VCorrected }
 
 // CanChallenge 判断断言是否可被更正波及进入受质疑。
 func (s AStatus) CanChallenge() bool { return s == AActive }

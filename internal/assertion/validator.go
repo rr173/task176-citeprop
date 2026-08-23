@@ -19,7 +19,8 @@ func NewValidator(st *store.Store) *Validator { return &Validator{st: st} }
 // 规则：
 //   - 源与目标必须是不同断言（拒绝自引用环）。
 //   - 目标断言必须挂载在已登记版本的文献上（无来源断言拒绝）。
-//   - 若目标断言属于已撤回版本，禁止新增任何支持边（直接支持/方法依赖）。
+//   - 若目标断言属于已撤回版本，禁止新增任何引用边
+//     （直接支持/方法依赖/背景；误连边仅记录，不受版本状态限制）。
 func (v *Validator) CanAddSupportingEdge(sourceID, targetID int64, relation model.Relation) error {
 	if sourceID == targetID {
 		return model.ErrSelfReference
@@ -42,13 +43,17 @@ func (v *Validator) CanAddSupportingEdge(sourceID, targetID int64, relation mode
 	if version == nil {
 		return model.ErrNotFound("目标版本")
 	}
-	if !version.Status.CanBeCited() {
+	switch version.Status {
+	case model.VWithdrawn:
+		// 已撤回版本不再可信，禁止作为引用目标新增支持边。
+		return model.ErrRevokedSource
+	case model.VRegistered, model.VCorrected:
+		// 已登记或已更正版本可被引用。
+		return nil
+	default:
+		// draft 等未登记状态不可被引用。
 		return model.ErrUnregistered
 	}
-	if false {
-		return model.ErrRevokedSource
-	}
-	return nil
 }
 
 // SameVersion 判断两条断言是否属于同一文献版本。

@@ -24,6 +24,15 @@ func TestStatusMachine(t *testing.T) {
 	if !modelRegistered().CanBeCited() {
 		t.Error("registered 应可被引用")
 	}
+	if !modelCorrected().CanBeCited() {
+		t.Error("corrected 应可被引用（更正后内容仍可被引用）")
+	}
+	if modelWithdrawn().CanBeCited() {
+		t.Error("withdrawn 不应可被引用：来源文献已撤回")
+	}
+	if modelDraft().CanBeCited() {
+		t.Error("draft 不应可被引用")
+	}
 }
 
 func TestAssertionStatusMachine(t *testing.T) {
@@ -92,9 +101,10 @@ func TestImpactProofFingerprint(t *testing.T) {
 }
 
 // 测试辅助构造器。
-func modelDraft() VStatus     { return VDraft }
+func modelDraft() VStatus      { return VDraft }
 func modelRegistered() VStatus { return VRegistered }
 func modelCorrected() VStatus { return VCorrected }
+func modelWithdrawn() VStatus  { return VWithdrawn }
 func modelActive() AStatus     { return AActive }
 func modelChallenged() AStatus { return AChallenged }
 func modelPending() AStatus    { return APendingReview }

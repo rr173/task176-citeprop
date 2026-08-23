@@ -50,7 +50,19 @@ func (e *Engine) Run(runID int64, rootIDs []int64) (*RunResult, error) {
 	detector := citegraph.NewCycleDetector()
 	seeds := map[int64]bool{}
 	for _, r := range rootIDs {
+		// 过滤掉已撤回断言：已撤回断言不作为传播根参与传播。
+		withdrawn, err := e.assertionWithdrawn(r)
+		if err != nil {
+			return nil, err
+		}
+		if withdrawn {
+			continue
+		}
 		seeds[r] = true
+	}
+	if len(seeds) == 0 {
+		// 全部根断言均已撤回：无可传播断言。
+		return nil, model.ErrNoCandidates
 	}
 
 	// 若为重跑，把已有影响的断言作为种子（幂等续跑）。
@@ -86,6 +98,15 @@ func (e *Engine) Run(runID int64, rootIDs []int64) (*RunResult, error) {
 				continue
 			}
 			srcID := edge.SourceAssertion
+			// 纵深防御：图构建已排除触及已撤回断言的边，此处再确认
+			// 受影响源断言本身未撤回，避免与图快照存在时间差时复活撤回断言。
+			withdrawn, err := e.assertionWithdrawn(srcID)
+			if err != nil {
+				return nil, err
+			}
+			if withdrawn {
+				continue
+			}
 			path := append(append([]model.PathEdge{}, w.path...), model.PathEdge{Seq: int64(len(w.path)) + 1, EdgeID: edge.ID})
 			proof := e.buildProof(g, w.rootID, srcID, path, level, detector.Truncated())
 			fp := proof.Fingerprint()
@@ -187,6 +208,26 @@ func (e *Engine) labelGraph(g *citegraph.Graph) error {
 		g.SetLabel(id, model.AssertionKey(a.ClaimKey, a.VersionID))
 	}
 	return nil
+}
+
+// assertionWithdrawn 判断断言所属文献版本是否已撤回。
+// 已撤回断言不参与传播。
+func (e *Engine) assertionWithdrawn(assertionID int64) (bool, error) {
+	a, err := e.st.GetAssertion(assertionID)
+	if err != nil {
+		return false, err
+	}
+	if a == nil {
+		return false, nil
+	}
+	v, err := e.st.GetVersion(a.VersionID)
+	if err != nil {
+		return false, err
+	}
+	if v == nil {
+		return false, nil
+	}
+	return v.Status == model.VWithdrawn, nil
 }
 
 // RunResult 是一次传播运行的摘要结果。
