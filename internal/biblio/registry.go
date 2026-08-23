@@ -25,7 +25,11 @@ func (r *Registry) CreateVersion(logicalID, title, venue, discipline, digest str
 	if title == "" {
 		return nil, model.ErrEmptyTitle
 	}
-	prefix := ""
+	// 将学科名（全称或前缀，如 "chemistry"/"CHEM"）统一解析为
+	// 规范前缀；解析失败即未知学科。规范前缀随后与逻辑标识前缀
+	// 一并经 NormalizeLogicalID 收敛，保证跨学科文献参与传播时，
+	// 其逻辑标识前缀与版本学科字段取同一规范形式。
+	prefix := LookupDiscipline(discipline)
 	if prefix == "" {
 		return nil, model.ErrInvalid("未知学科，无法登记文献")
 	}

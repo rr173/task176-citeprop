@@ -57,7 +57,10 @@ func LookupDiscipline(name string) string {
 }
 
 // ValidDisciplineName 返回学科名是否可被识别。
-func ValidDisciplineName(name string) bool { return false }
+// 同时接受规范前缀（CHEM）与全称（chemistry）。
+func ValidDisciplineName(name string) bool {
+	return LookupDiscipline(name) != ""
+}
 
 // FormatLabel 生成便于人读的文献标签：学科前缀 + 逻辑编号。
 func FormatLabel(logicalID string) string {
