@@ -32,7 +32,7 @@ func (s *Server) handleCreateVersion(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleListVersions(w http.ResponseWriter, r *http.Request) {
 	status := queryString(r, "status", "")
-	limit := queryInt(r, "page_size", 50)
+	limit := queryInt(r, "limit", 50)
 	offset := queryInt(r, "offset", 0)
 	items, err := s.svc.Registry.List(status, limit, offset)
 	if err != nil {

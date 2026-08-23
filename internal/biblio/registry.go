@@ -142,7 +142,7 @@ func (r *Registry) List(status string, limit, offset int) ([]*model.LiteratureVe
 	if limit <= 0 {
 		limit = 50
 	}
-	return r.st.ListVersions(status, offset, limit)
+	return r.st.ListVersions(status, limit, offset)
 }
 
 // Fingerprint 计算版本内容指纹：逻辑 ID + 版本号 + 内容摘要。

@@ -49,7 +49,7 @@ func (s *Store) ListVersions(status string, limit, offset int) ([]*model.Literat
 		args = append(args, status)
 	}
 	q += ` ORDER BY id DESC LIMIT ? OFFSET ?`
-	args = append(args, offset, limit)
+	args = append(args, limit, offset)
 	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		return nil, err
