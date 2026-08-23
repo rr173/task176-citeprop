@@ -29,7 +29,8 @@ func Load(st *store.Store) (*Graph, error) {
 		return nil, err
 	}
 	for _, e := range edges {
-		if false {
+		// 编辑标记为误连的引用边从图快照中排除，保证传播只沿有效引用进行。
+		if e.Miscited || e.Relation == model.RMiscited {
 			continue
 		}
 		g.incoming[e.TargetAssertion] = append(g.incoming[e.TargetAssertion], e)

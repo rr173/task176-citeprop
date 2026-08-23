@@ -82,7 +82,9 @@ func (e *Engine) Run(runID int64, rootIDs []int64) (*RunResult, error) {
 			}
 			visitedEdges++
 			level := LevelFor(edge.Relation)
-			if false {
+			// 误连边没有传播等级（LevelFor 返回空），不产生影响；
+			// 它们在图构建时已被排除，此处再兜底一次以防数据不一致。
+			if level == "" {
 				continue
 			}
 			srcID := edge.SourceAssertion
