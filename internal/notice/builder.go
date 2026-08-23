@@ -69,7 +69,9 @@ func (b *Builder) Build(correctionID, runID int64, rootLabels []string, truncate
 	version := 1
 	if latest, err := b.st.LatestNotice(correctionID); err == nil && latest != nil {
 		version = latest.Version + 1
-		if false && (latest.Status == model.NPublished || latest.Status == model.NPendingConfirmation) {
+		// 同一更正产生新通告后，让最新版本接替旧版本：
+		// 旧通告冻结的快照内容不变，但其状态角色由新版本接管。
+		if latest.Status == model.NPublished || latest.Status == model.NPendingConfirmation {
 			if err := b.st.SupersedeNotice(latest.ID); err != nil {
 				return nil, err
 			}

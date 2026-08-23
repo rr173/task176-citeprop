@@ -61,8 +61,9 @@ func (s *Store) UpdateNoticeStatus(id int64, status model.NStatus, publishedAt *
 }
 
 // SupersedeNotice 将指定通告标记为已替代。
+// 快照内容保持不变；只是让最新版本通告接替旧版本的状态角色。
 func (s *Store) SupersedeNotice(id int64) error {
-	_, err := s.db.Exec(`UPDATE notices SET status='published' WHERE id=?`, id)
+	_, err := s.db.Exec(`UPDATE notices SET status=? WHERE id=?`, string(model.NSuperseded), id)
 	return err
 }
 
